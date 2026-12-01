@@ -67,7 +67,8 @@ describe('PersonaService', () => {
 
   it('C01: crea y guarda una persona', async () => {
     // ARRANGE
-    repo.create.mockReturnValue(structuredClone(dto));
+    const personaCreada = structuredClone(dto);
+    repo.create.mockReturnValue(personaCreada);
     repo.save.mockResolvedValue(persona);
 
     // ACT
@@ -76,6 +77,7 @@ describe('PersonaService', () => {
     // ASSERT
     expect(repo.create).toHaveBeenCalledWith(dto);
     expect(repo.save).toHaveBeenCalledTimes(1);
+    expect(repo.save.mock.calls[0][0]).toBe(personaCreada);
     expect(resultado).toEqual(persona);
   });
 
@@ -112,7 +114,7 @@ describe('PersonaService', () => {
 
     // ASSERT
     expect(repo.find).toHaveBeenCalledWith({ order: { apellidos: 'ASC' } });
-    expect(resultado).toHaveLength(2);
+    expect(resultado).toEqual([persona, otra]);
   });
 
   it('C04: busca una persona que si existe', async () => {
@@ -145,6 +147,7 @@ describe('PersonaService', () => {
       cambios,
     );
     expect(repo.save).toHaveBeenCalledTimes(1);
+    expect(repo.save).toHaveBeenCalledWith({ ...persona, ...cambios });
     expect(resultado.telefono).toBe('0987654321');
   });
 
@@ -158,6 +161,7 @@ describe('PersonaService', () => {
     // ASSERT
     await expect(promesa).rejects.toThrow(NotFoundException);
     await expect(promesa).rejects.toThrow(`No existe la persona con id ${ID}`);
+    expect(repo.findOneBy).toHaveBeenCalledWith({ id_persona: ID });
   });
 
   it('C07: no actualiza si la persona no existe', async () => {
