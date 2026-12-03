@@ -58,7 +58,7 @@ jobs:
         run: npm run lint
 
       - name: Pruebas unitarias y cobertura de PersonaService
-        run: npm test -- --runInBand --coverage --collectCoverageFrom='**/persona/persona.service.ts'
+        run: npm run test:unit -- --coverage --collectCoverageFrom='**/persona/persona.service.ts'
 
       - name: Guardar reporte de cobertura
         if: always()
@@ -86,6 +86,47 @@ jobs:
           name: backend-dist
           path: backend/dist
           retention-days: 7
+
+  # Pruebas de integracion de PersonaService contra un PostgreSQL de pruebas
+  integracion-postgresql:
+    name: Integracion con PostgreSQL
+    needs: backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DB_TEST_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: biblioteca_test
+          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+          POSTGRES_DB: biblioteca_test_db
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U biblioteca_test -d biblioteca_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar pruebas de integracion
+        run: npm run test:integration
 
   entrega:
     name: Entrega (solo master)
