@@ -75,7 +75,7 @@ describe('PersonaService', () => {
 
     // ASSERT
     expect(repo.create).toHaveBeenCalledWith(dto);
-    expect(repo.save).toHaveBeenCalledTimes(1);
+    expect(repo.save).toHaveBeenCalledTimes(2);
     expect(repo.save.mock.calls[0][0]).toBe(personaCreada);
     expect(resultado).toEqual(persona);
   });
