@@ -2,21 +2,20 @@ import { jest, describe, beforeEach, it, expect } from '@jest/globals';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { QueryFailedError } from 'typeorm';
+import { QueryFailedError, type Repository } from 'typeorm';
 import { CreatePersonaDto } from './dto/create-persona.dto.js';
 import { Persona } from './entities/persona.entity.js';
 import { PersonaService } from './persona.service.js';
 
 // Repositorio simulado: reemplaza al repositorio de TypeORM,
 // asi las pruebas no se conectan a PostgreSQL
-type FnMock = jest.Mock<(...args: any[]) => any>;
 type RepoMock = {
-  create: FnMock;
-  save: FnMock;
-  find: FnMock;
-  findOneBy: FnMock;
-  merge: FnMock;
-  remove: FnMock;
+  create: jest.Mock<(datos: CreatePersonaDto) => CreatePersonaDto>;
+  save: jest.Mock<(persona: Persona) => Promise<Persona>>;
+  find: jest.Mock<Repository<Persona>['find']>;
+  findOneBy: jest.Mock<Repository<Persona>['findOneBy']>;
+  merge: jest.Mock<Repository<Persona>['merge']>;
+  remove: jest.Mock<(persona: Persona) => Promise<Persona>>;
 };
 
 describe('PersonaService', () => {
@@ -147,7 +146,9 @@ describe('PersonaService', () => {
       cambios,
     );
     expect(repo.save).toHaveBeenCalledTimes(1);
-    expect(repo.save).toHaveBeenCalledWith({ ...persona, ...cambios });
+    expect(repo.save).toHaveBeenCalledWith(
+      Object.assign(structuredClone(persona), cambios),
+    );
     expect(resultado.telefono).toBe('0987654321');
   });
 
