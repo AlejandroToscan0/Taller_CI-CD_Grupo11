@@ -214,6 +214,5 @@ describe('PersonaService', () => {
 
     // ASSERT
     await expect(promesa).rejects.toBe(errorConexion);
-    await expect(promesa).rejects.not.toBeInstanceOf(ConflictException);
   });
 });
