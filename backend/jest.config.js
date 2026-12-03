@@ -3,7 +3,7 @@
 // y se quita la extension .js de los imports relativos al resolverlos.
 export default {
   rootDir: 'src',
-  testRegex: '.*\\.spec\\.ts$',
+  testMatch: ['**/*.spec.ts', '!**/*.integration.spec.ts'],
   moduleFileExtensions: ['ts', 'js', 'json'],
   extensionsToTreatAsEsm: ['.ts'],
   moduleNameMapper: {

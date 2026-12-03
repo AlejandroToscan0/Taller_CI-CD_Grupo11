@@ -4,6 +4,6 @@ import base from './jest.config.js';
 export default {
   ...base,
   rootDir: '.',
-  testRegex: '.*\\.e2e-spec\\.ts$',
+  testMatch: ['**/*.e2e-spec.ts'],
   testTimeout: 30000,
 };
