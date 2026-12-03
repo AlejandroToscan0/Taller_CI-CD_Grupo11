@@ -1,3 +1,4 @@
+import { jest, describe, beforeEach, it, expect } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PersonaController } from './persona.controller.js';
 import { PersonaService } from './persona.service.js';
@@ -9,7 +10,7 @@ describe('PersonaController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PersonaController],
       providers: [
-        { provide: PersonaService, useValue: { findAll: vi.fn(() => []) } },
+        { provide: PersonaService, useValue: { findAll: jest.fn(() => []) } },
       ],
     }).compile();
 

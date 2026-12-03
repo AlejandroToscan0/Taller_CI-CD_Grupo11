@@ -9,6 +9,9 @@ on:
     branches: [pruebas, master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     name: Backend (lint, build y pruebas)
@@ -39,10 +42,10 @@ jobs:
 
     steps:
       - name: Descargar el codigo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Instalar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -51,14 +54,22 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Lint
+      - name: Analisis estatico con ESLint
         run: npm run lint
+
+      - name: Pruebas unitarias y cobertura de PersonaService
+        run: npm run test:unit -- --coverage --collectCoverageFrom='**/persona/persona.service.ts'
+
+      - name: Guardar reporte de cobertura
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cobertura-persona
+          path: backend/coverage/
+          if-no-files-found: warn
 
       - name: Compilar
         run: npm run build
-
-      - name: Pruebas unitarias
-        run: npm test
 
       # se usa el psql del mismo contenedor porque el esquema viene de pg_dump 17
       - name: Cargar esquema de la base
@@ -70,11 +81,52 @@ jobs:
 
       - name: Guardar compilado
         if: github.event_name == 'push' && github.ref_name == 'master'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: backend-dist
           path: backend/dist
           retention-days: 7
+
+  # Pruebas de integracion de PersonaService contra un PostgreSQL de pruebas
+  integracion-postgresql:
+    name: Integracion con PostgreSQL
+    needs: backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DB_TEST_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: biblioteca_test
+          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+          POSTGRES_DB: biblioteca_test_db
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U biblioteca_test -d biblioteca_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar pruebas de integracion
+        run: npm run test:integration
 
   entrega:
     name: Entrega (solo master)
@@ -83,7 +135,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Descargar compilado
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: backend-dist
           path: dist
