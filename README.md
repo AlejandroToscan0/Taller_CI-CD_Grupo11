@@ -1,8 +1,15 @@
-# Sistema de Banca Móvil
+# Taller CI/CD – Laboratorios de Construcción y Evolución del Software
 
 ![CI-CD](https://github.com/AlejandroToscan0/Taller_CI-CD_Grupo11/actions/workflows/ci-cd.yml/badge.svg?branch=desarrollo)
 
-Laboratorio de CI/CD de la materia Construcción y Evolución del Software (Grupo 11).
+Repositorio de práctica de la materia Construcción y Evolución del Software (Grupo 11). Los laboratorios usan como ejemplo el proyecto de banca móvil del grupo.
+
+## Laboratorios
+
+| Laboratorio | Tema | Qué se hizo |
+|-------------|------|-------------|
+| 01 | Modelo de datos al primer CRUD REST | Ramas `master`, `pruebas` y `desarrollo`; PostgreSQL en Docker; backend NestJS + TypeORM con el CRUD de persona |
+| 02 | Pruebas unitarias del backend con Jest | Diez casos (C01–C10) de `PersonaService` con el repositorio simulado, cobertura y prueba de regresión |
 
 ## Ramas
 
@@ -29,6 +36,19 @@ database/01_schema.sql  esquema exportado con pg_dump
 docker-compose.yml    contenedor de PostgreSQL 17
 .env                  contraseña local (no se sube a Git)
 ```
+
+## Pruebas unitarias (Laboratorio 02)
+
+Las pruebas de `PersonaService` no necesitan Docker ni PostgreSQL, porque el repositorio de TypeORM se reemplaza con un mock.
+
+```bash
+cd backend
+npm test -- persona.service.spec.ts      # los 10 casos
+npm run test:cov -- persona.service.spec.ts   # con reporte de cobertura
+open coverage/lcov-report/index.html     # ver el reporte en el navegador
+```
+
+La carpeta `coverage/` se genera al correr la cobertura y no se sube al repositorio.
 
 ## Base de datos
 
