@@ -1,13 +1,19 @@
 import { describe, beforeAll, afterAll, it, expect } from '@jest/globals';
-import { INestApplication } from '@nestjs/common';
+import { CanActivate, INestApplication } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
 import { configurarApp } from './../src/configurar-app.js';
+import { RolesGuard } from './../src/auth/roles.guard.js';
 
-// Necesita PostgreSQL con el esquema de database/01_schema.sql
+// Necesita PostgreSQL con el esquema de database/01_schema.sql.
+// Desde el Lab 04 /persona pide JWT de ADMINISTRADOR; aqui se prueba solo el CRUD,
+// por eso los guards se reemplazan. La seguridad se prueba en auth.e2e-spec.ts.
+const permitirTodo: CanActivate = { canActivate: () => true };
+
 describe('Persona (e2e)', () => {
   let app: INestApplication<App>;
   let id: string;
@@ -23,7 +29,12 @@ describe('Persona (e2e)', () => {
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideGuard(AuthGuard('jwt'))
+      .useValue(permitirTodo)
+      .overrideGuard(RolesGuard)
+      .useValue(permitirTodo)
+      .compile();
 
     app = configurarApp(moduleFixture.createNestApplication());
     await app.init();
