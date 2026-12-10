@@ -35,6 +35,9 @@ jobs:
 
     env:
       POSTGRES_PASSWORD: ci_bancamovil
+      # claves solo de CI: desde el Lab 04 la app no arranca sin ellas
+      JWT_SECRET: solo_ci_clave_jwt_de_prueba_larga_y_no_secreta_2026
+      OTP_PEPPER: solo_ci_pepper_de_prueba_largo_y_no_secreto_2026
 
     defaults:
       run:
@@ -127,6 +130,64 @@ jobs:
 
       - name: Ejecutar pruebas de integracion
         run: npm run test:integration
+
+  # Lab 04: registro, verificacion por correo, login JWT y roles
+  # contra una base exclusiva de pruebas (bancamovil_test)
+  integrar-auth:
+    name: Integracion HTTP con PostgreSQL (Lab 04)
+    needs: backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bancamovil
+          POSTGRES_PASSWORD: ci_solo_pruebas_2026
+          POSTGRES_DB: bancamovil_test
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U bancamovil -d bancamovil_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      POSTGRES_PASSWORD: ci_solo_pruebas_2026
+      JWT_SECRET: solo_ci_clave_jwt_de_prueba_larga_y_no_secreta_2026
+      OTP_PEPPER: solo_ci_pepper_de_prueba_largo_y_no_secreto_2026
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5434'
+      DB_USER: bancamovil
+      DB_NAME: bancamovil_test
+    steps:
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # se usa el psql del contenedor (17) porque el esquema viene de pg_dump 17
+      - name: Preparar base exclusiva de pruebas
+        working-directory: .
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U bancamovil -d bancamovil_test < database/01_schema.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -v ON_ERROR_STOP=1 -U bancamovil -d bancamovil_test < database/02_auth.sql
+
+      - name: Unitarias del generador de codigos
+        run: npm test -- codigo.service.spec.ts --runInBand
+
+      - name: Integracion real y HTTP (Supertest)
+        run: npm run test:e2e:lab04
 
   entrega:
     name: Entrega (solo master)

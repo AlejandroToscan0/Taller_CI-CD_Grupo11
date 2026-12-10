@@ -1,0 +1,10 @@
+# Lab 04: complemento del docker-compose.yml, no cambia el servicio postgres.
+# Mailpit recibe los correos de verificacion en local, no salen a internet.
+services:
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: bancamovil-mailpit
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8025:8025' # interfaz web para ver los correos
+      - '127.0.0.1:1025:1025' # SMTP que usa NestJS
