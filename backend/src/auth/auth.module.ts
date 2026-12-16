@@ -20,12 +20,12 @@ import { LimiteGuard } from './limite.guard.js';
     ConfigModule,
     TypeOrmModule.forFeature([Usuario, UsuarioRol, VerificacionUsuario]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
-    // la clave se lee del .env (JWT_SECRET); el token dura 1 hora
+    // la clave se lee del .env (JWT_SECRET); el token dura 30 minutos
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1h' },
+        signOptions: { expiresIn: '30m' },
       }),
     }),
   ],
