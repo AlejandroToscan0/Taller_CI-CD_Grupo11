@@ -60,14 +60,18 @@ jobs:
       - name: Analisis estatico con ESLint
         run: npm run lint
 
-      - name: Pruebas unitarias y cobertura de PersonaService
-        run: npm run test:unit -- --coverage --collectCoverageFrom='**/persona/persona.service.ts'
+      # Lab 04: la cobertura ahora incluye Rol y el generador de codigos OTP
+      - name: Pruebas unitarias y cobertura (Persona, Rol y codigos OTP)
+        run: npm run test:unit -- --coverage --collectCoverageFrom='**/persona/persona.service.ts' --collectCoverageFrom='**/rol/rol.service.ts' --collectCoverageFrom='**/auth/codigo.service.ts'
+
+      - name: Pruebas unitarias de RolService
+        run: npm run test:unit:rol
 
       - name: Guardar reporte de cobertura
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: cobertura-persona
+          name: cobertura-unitarias
           path: backend/coverage/
           if-no-files-found: warn
 
@@ -135,7 +139,7 @@ jobs:
   # contra una base exclusiva de pruebas (bancamovil_test)
   integrar-auth:
     name: Integracion HTTP con PostgreSQL (Lab 04)
-    needs: backend
+    needs: integracion-postgresql
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -145,7 +149,7 @@ jobs:
         image: postgres:17
         env:
           POSTGRES_USER: bancamovil
-          POSTGRES_PASSWORD: ci_solo_pruebas_2026
+          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
           POSTGRES_DB: bancamovil_test
         ports:
           - 5434:5432
@@ -155,9 +159,9 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      POSTGRES_PASSWORD: ci_solo_pruebas_2026
-      JWT_SECRET: solo_ci_clave_jwt_de_prueba_larga_y_no_secreta_2026
-      OTP_PEPPER: solo_ci_pepper_de_prueba_largo_y_no_secreto_2026
+      POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+      JWT_SECRET: ci_jwt_exclusivo_para_pruebas_2026
+      OTP_PEPPER: ci_otp_exclusivo_para_pruebas_2026
       DB_HOST: 127.0.0.1
       DB_PORT: '5434'
       DB_USER: bancamovil
