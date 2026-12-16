@@ -40,7 +40,8 @@ describe('Lab04: integración + HTTP + PostgreSQL de pruebas', () => {
         },
       })
       .compile();
-    app = module.createNestApplication();
+    // sin logger: I03 provoca un error a proposito y su traza no aporta a la salida
+    app = module.createNestApplication({ logger: false });
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
